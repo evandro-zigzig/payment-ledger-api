@@ -94,6 +94,13 @@ optional and defaults to `us-east-1`.
 It does not verify transactional write permissions. `/livez` returns `200`
 independently of DynamoDB, so dependency failures do not restart a live process.
 
+The Makefile targets use `WRITES_ENABLED=false` by default. To run locally with
+transfers enabled, set the table and explicitly enable writes:
+
+```bash
+make run DYNAMODB_TABLE=payment-ledger WRITES_ENABLED=true
+```
+
 ### Test the API
 
 ```bash
@@ -119,8 +126,14 @@ docker run --rm -p 8080:8080 \
   -e AWS_REGION=us-east-1 \
   -e DYNAMODB_TABLE=payment-ledger \
   -e WRITES_ENABLED=true \
+  -e AWS_ACCESS_KEY_ID \
+  -e AWS_SECRET_ACCESS_KEY \
+  -e AWS_SESSION_TOKEN \
   payment-ledger-api:local
 ```
+
+Use temporary AWS credentials from the environment for local container runs;
+do not place credentials in `.env.example` or commit them.
 
 ### Build & security
 

@@ -1,4 +1,4 @@
-module github.com/Evandro-zigzig/payment-ledger-api
+module github.com/evandro-zigzig/payment-ledger-api
 
 go 1.26.11
 

@@ -6,6 +6,14 @@ import (
 	"time"
 )
 
+const (
+	dynamoDBPartitionKeyMaxBytes = 2048
+	accountKeyPrefix             = "ACCOUNT#"
+	transferKeyPrefix            = "TRANSFER#"
+	maxAccountIDBytes            = dynamoDBPartitionKeyMaxBytes - len(accountKeyPrefix)
+	maxTransactionIDBytes        = dynamoDBPartitionKeyMaxBytes - len(transferKeyPrefix)
+)
+
 var (
 	ErrInvalidTransfer        = errors.New("invalid transfer")
 	ErrDuplicateTransfer      = errors.New("duplicate transfer")

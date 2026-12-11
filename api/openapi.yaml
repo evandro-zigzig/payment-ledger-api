@@ -2,7 +2,10 @@ openapi: 3.0.3
 info:
   title: NovaBanco Transfer API
   version: 1.0.0
-  description: Transferências idempotentes em USD entre contas provisionadas.
+  description: >-
+    Transferências em USD entre contas provisionadas. Reutilizar um
+    transaction_id já processado retorna HTTP 409 e não devolve a transferência
+    original.
   contact:
     name: Payment Ledger maintainers
 servers:
@@ -27,14 +30,36 @@ paths:
                 $ref: "#/components/schemas/Transfer"
         "400":
           description: JSON ou campos da transferência inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "413":
           description: O corpo do pedido excede o limite permitido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "409":
-          description: O transaction_id já foi processado.
+          description: >-
+            O transaction_id já foi processado. A transferência original não é
+            devolvida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicateTransfer"
         "422":
           description: Saldo insuficiente ou condição da conta/moeda não satisfeita.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "503":
           description: Escritas desativadas nesta região ou falha temporária do DynamoDB.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /livez:
     get:
       summary: Verificar se o processo está vivo
@@ -70,6 +95,30 @@ paths:
           description: Métricas no formato de exposição Prometheus.
 components:
   schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+    DuplicateTransfer:
+      type: object
+      required:
+        - status
+        - message
+        - region
+      properties:
+        status:
+          type: string
+          enum:
+            - DUPLICATE_IGNORED
+        message:
+          type: string
+          example: transacao ja processada
+        region:
+          type: string
+          example: us-east-1
     TransferRequest:
       type: object
       required:

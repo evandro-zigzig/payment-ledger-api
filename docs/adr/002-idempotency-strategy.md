@@ -1,67 +1,72 @@
-# 002 — Idempotency via conditional write on DynamoDB
+# 002 — Duplicate transfer protection via DynamoDB transaction
 
+**Status:** Accepted
 
 ## Context
 
-In a payment system, a client may retry a request (timeout, network failure,
-retry logic). If the server creates a new transfer on every retry, the client
-pays twice. **Idempotency** guarantees that N calls with the same key produce
-the same effect as one.
+Clients may retry a transfer after a timeout or network failure. Within a
+single DynamoDB region, the service must prevent the same transaction from
+debiting and crediting accounts more than once.
 
 ## Decision
 
-The client sends an `Idempotency-Key` in the body of `POST /v1/transfers`. The
-`DynamoDBStore` (`internal/ledger/dynamodb.go`) performs a **conditional write**:
+The client supplies `transaction_id` in the JSON body of `POST /v1/transfers`.
+The `DynamoDBStore` writes the source-account debit, destination-account
+credit, and transfer record in a single regional `TransactWriteItems` request.
+The transfer item uses the key `TRANSFER#<transaction_id>` and a conditional
+put (`attribute_not_exists(PK)`).
 
-
-If the `pk` (the idempotency key) already exists, DynamoDB returns
-`ConditionalCheckFailedException`. The store translates it via
-`classifyTransactionError` to `ErrDuplicateIdempotencyKey`. The `Service`
-(`internal/ledger/service.go`), on seeing this error, calls `TransferStore.Get`
-by the same key and returns the existing transfer — **the same response** the
-client received the first time.
+If that transfer item already exists, DynamoDB cancels the transaction. The
+store classifies the transfer-record condition failure as
+`ErrDuplicateTransfer`; the HTTP handler returns `409 Conflict` with
+`DUPLICATE_IGNORED`. The API does not retrieve or return the original transfer.
+The transaction prevents a duplicate side effect within that region, but
+retries do not receive the same success response.
 
 ## Consequences
 
 ### Positive
 
-- **Atomic.** No race condition between "check" and "insert". DynamoDB guarantees
-  only one write wins.
+- **Atomic.** The account updates and transfer record are one transaction. A
+  duplicate transfer record prevents the transaction from applying its account
+  updates.
 - **No distributed locks.** No Redis or ZooKeeper needed to coordinate.
-- **Testable.** The `service_test.go` covers the duplicate-key path with an
-  in-memory store, without DynamoDB.
+- **Testable.** The service and DynamoDB adapter have unit tests using fakes.
 
-> **Trade-off:** we gain atomic idempotency with zero coordination overhead —
-> but we accept that the `Idempotency-Key` becomes the contract, and a key reused
-> with a different payload returns the original transfer (not the new one).
+> **Trade-off:** we prevent duplicate transfer side effects atomically, but
+> retries for an already processed transaction return `409 Conflict` rather
+> than the original success response.
 
 ### Negative
 
-- **TTL required.** Without TTL, keys accumulate forever. The table grows
-  unbounded. (A TTL on the `created_at` attribute is planned.)
-- **Client must send the key.** If the client omits it, idempotency does not
-  work. The validation in `httpapi/handler.go` (`if req.IdempotencyKey == ""`)
-  is mandatory.
-- **Payload mismatch is not detected.** A reused key with a different amount
-  returns the original transfer. Clients must treat the key as immutable.
+- **Client must send a transaction ID.** Empty IDs are rejected by
+  `ledger.Service.CreateTransfer`.
+- **Payload mismatch is not reported separately.** Reusing an ID with different
+  accounts or amount returns `409 Conflict`; the response does not identify
+  whether the original request payload matched.
+- **Records do not expire automatically.** No TTL cleanup is implemented;
+  retention and any future cleanup policy must account for the idempotency
+  window and operational reconciliation requirements.
 
 ### Risks
 
-- **Key reused with a different payload.** If the client sends `key-1` with
-  1000 EUR and then 2000 EUR, the second call returns the original transfer
-  (1000 EUR). **This is correct behavior** — the key is the contract. But it can
-  confuse clients. Mitigation: document that the key uniquely identifies the
-  operation.
+- **Transaction ID reused with a different payload.** A client may interpret
+  `409 Conflict` as a transient failure and retry indefinitely. Mitigation:
+  document that `transaction_id` uniquely identifies an operation and treat
+  `409` as a terminal duplicate response.
+- **Concurrent writes in different regions.** Global Tables replication is
+  asynchronous and does not provide a cross-region transaction. The same
+  `transaction_id` may be accepted in separate regions during a replication
+  window. Mitigation: enforce a single write region or validate the failover
+  and reconciliation strategy in infrastructure Game Days.
 
 ## Alternatives considered
 
-- **Unique constraint on Aurora** — rejected because: (a) slower under high
-  contention (index locks); (b) prone to deadlocks; (c) requires connection
-  management.
-- **Redis `SET NX`** — rejected because: (a) one more dependency to operate;
-  (b) without durable persistence, lost on restart; (c) DynamoDB already does
-  this natively.
-- **Check-then-insert (`GetItem` + `PutItem`)** — rejected because: (a) not
-  atomic — two concurrent calls can both pass `GetItem` and both `PutItem`;
-  (b) classic race condition.
+- **Unique constraint on Aurora** — not selected because the service already
+  uses DynamoDB for atomic account updates and transfer persistence.
+- **Redis `SET NX`** — not selected because it would add another persistence
+  dependency and would not make the account balance updates atomic with the
+  transfer record.
+- **Check-then-write** — not selected because separate reads and writes cannot
+  guarantee that the balance changes and transfer record are applied atomically.
 

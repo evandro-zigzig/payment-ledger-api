@@ -10,15 +10,14 @@ the AWS deployment.
 
 ## What this service does
 
-- `POST /v1/transfers` — create an idempotent USD transfer by `transaction_id`
+- `POST /v1/transfers` — create a transfer, **idempotent** by `Idempotency-Key`
+- `GET /v1/transfers/{key}` — lookup by idempotency key
 - `/livez` — liveness (process alive)
 - `/readyz` — readiness (DynamoDB reachable)
-- `/metrics` — Prometheus metrics
 
-**Idempotency** is guaranteed by a DynamoDB transaction: the transfer item uses
-`transaction_id` in `PK`, and its conditional put
-(`attribute_not_exists(PK)`) prevents the same transaction from being settled
-twice.
+**Idempotency** is guaranteed by DynamoDB conditional writes
+(`attribute_not_exists(pk)`): two calls with the same key return the same
+transfer, never creating two payments.
 
 ---
 
@@ -63,39 +62,23 @@ adapter per type.
 ## Quickstart
 
 ### Prerequisites
-- Go 1.26.11 or newer
+- Go 1.26.11+
 - Docker (optional)
-- AWS credentials available to the AWS SDK
-- An existing DynamoDB table with the application's key structure
-- Network access to AWS DynamoDB
 
 ### Run locally
 
 ```bash
-git clone https://github.com/evandro-zizig/payment-ledger-api.git
+git clone https://github.com/evandro-infra/payment-ledger-api.git
 cd payment-ledger-api
 go mod download
 go test -race ./...
-AWS_REGION=us-east-1 \
-DYNAMODB_TABLE=<table-name> \
-WRITES_ENABLED=true \
 go run ./cmd/api
 ```
 
 App starts at `http://localhost:8080`.
 
-The application exits if `DYNAMODB_TABLE` or `WRITES_ENABLED` is not set.
-`WRITES_ENABLED` must be explicitly `true` or `false`.
-
-| Variable | Required | Default | Description |
-| :--- | :---: | :--- | :--- |
-| `AWS_REGION` | No | `us-east-1` | AWS region used by the DynamoDB client |
-| `DYNAMODB_TABLE` | Yes | — | DynamoDB table used for balances and transfers |
-| `WRITES_ENABLED` | Yes | — | `true` enables writes; `false` puts the instance in standby |
-
-`/readyz` returns `503` if DynamoDB is unreachable or writes are disabled.
-`/livez` returns `200` independently of DynamoDB. This expected behavior keeps
-a dependency outage from restarting healthy application processes.
+`/readyz` returns `503` without a DynamoDB table. `/livez` returns `200`.
+This is expected — readiness reflects dependency state.
 
 ### Test the API
 
@@ -106,26 +89,22 @@ curl http://localhost:8080/livez
 # Create a transfer (idempotent)
 curl -X POST http://localhost:8080/v1/transfers \
   -H "Content-Type: application/json" \
-  -d '{"transaction_id":"test-1","source_account":"account-a","target_account":"account-b","amount_minor":1000,"currency":"USD"}'
+  -d '{"idempotency_key":"test-1","amount_cents":1000,"currency":"EUR"}'
 
 # Same key → same transfer (idempotency)
 curl -X POST http://localhost:8080/v1/transfers \
   -H "Content-Type: application/json" \
-  -d '{"transaction_id":"test-1","source_account":"account-a","target_account":"account-b","amount_minor":1000,"currency":"USD"}'
-```
+  -d '{"idempotency_key":"test-1","amount_cents":1000,"currency":"EUR"}'
 
-Reusing `transaction_id` with a different payload currently returns `409`;
-the original transfer is not replaced.
+# Lookup by key
+curl http://localhost:8080/v1/transfers/test-1
+```
 
 ### Build the container
 
 ```bash
 docker build -t payment-ledger-api:local .
-docker run --rm -p 8080:8080 \
-  -e AWS_REGION=us-east-1 \
-  -e DYNAMODB_TABLE=<table-name> \
-  -e WRITES_ENABLED=true \
-  payment-ledger-api:local
+docker run --rm -p 8080:8080 payment-ledger-api:local
 ```
 
 ### Build & security
@@ -162,7 +141,7 @@ the next does not run.
 | Container image | Trivy | `CRITICAL`, `HIGH` |
 
 **Zero static credentials:** GitHub Actions assumes an IAM role via OIDC
-(scoped to `repo:evandro-zizig/payment-ledger-api:ref:refs/heads/main`).
+(scoped to `repo:evandro-infra/payment-ledger-api:ref:refs/heads/main`).
 Inside EKS, pods use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` exists.
 
 ### Governance
@@ -184,7 +163,7 @@ Inside EKS, pods use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` exists.
 ## Limitations and next steps
 
 - **Authentication & authorization:** Not implemented. Do not expose this service to the internet or use it with real accounts.
-- **Currency & ledger scope:** No currency exchange or transaction-history API. This version validates and settles only `USD`; account provisioning is outside the application.
+- **Currency & ledger scope:** No currency exchange, account creation, or transaction history. Any 3-letter ISO 4217 currency code is accepted, but no conversion is performed.
 - **Health check semantics:** `/readyz` checks DynamoDB table access and regional write authorization; it does not prove all business operations will succeed. Use `/livez` for liveness probes to avoid restarting containers during a temporary DynamoDB outage.
 - **Multi-region & Game Days:** Idempotency is regional during replication windows. Active-passive failover, reconciliation, RTO/RPO targets, and rolling updates still need Game Day validation.
 - **Repository boundary:** Application and infrastructure live in separate repositories. This repo contains code, contracts, tests, and CI; Terraform, EKS, IAM, Global Tables, DNS, and GitOps live in the [infrastructure repo](https://github.com/evandro-infra/payment-ledger-infra).

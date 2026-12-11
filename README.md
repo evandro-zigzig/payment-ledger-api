@@ -5,7 +5,7 @@
 A Go microservice for **idempotent instant transfers** (simulated PIX), built with
 layered architecture (dependency inversion at three seams) and a security-gated
 CI pipeline. Part of a multi-region payment ledger system — see the
-[infrastructure repo](https://github.com/Evandro-zigzig/payment-ledger-infra) for
+[infrastructure repo](https://github.com/evandro-infra/payment-ledger-infra) for
 the AWS deployment.
 
 ## What this service does

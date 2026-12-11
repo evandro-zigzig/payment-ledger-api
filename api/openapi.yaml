@@ -3,6 +3,8 @@ info:
   title: NovaBanco Transfer API
   version: 1.0.0
   description: Transferências idempotentes em USD entre contas provisionadas.
+  contact:
+    name: Payment Ledger maintainers
 servers:
   - url: http://localhost:8080
 paths:

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Evandro-zigzig/payment-ledger-api/internal/ledger"
+	"github.com/evandro-zigzig/payment-ledger-api/internal/ledger"
 )
 
 type fakeTransferService struct {

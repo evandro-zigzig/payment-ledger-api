@@ -13,7 +13,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/Evandro-zigzig/payment-ledger-api/internal/ledger"
+	"github.com/evandro-zigzig/payment-ledger-api/internal/ledger"
 )
 
 var (

@@ -1,23 +1,26 @@
-# Payment Ledger API (simulated PIX)
+# Payment Ledger API
 
 **Status:** CI complete · Infrastructure & CD in a [separate repo](https://github.com/evandro-infra/payment-ledger-infra)
 
-A Go microservice for **idempotent instant transfers** (simulated PIX), built with
-layered architecture (dependency inversion at three seams) and a security-gated
-CI pipeline. Part of a multi-region payment ledger system — see the
+A Go microservice for USD account transfers, built with layered architecture
+(dependency inversion at three seams) and a security-gated CI pipeline. Part
+of a multi-region payment ledger system — see the
 [infrastructure repo](https://github.com/evandro-infra/payment-ledger-infra) for
 the AWS deployment.
 
 ## What this service does
 
-- `POST /v1/transfers` — create a transfer, **idempotent** by `Idempotency-Key`
-- `GET /v1/transfers/{key}` — lookup by idempotency key
+- `POST /v1/transfers` — create a USD transfer, deduplicated by `transaction_id`
 - `/livez` — liveness (process alive)
-- `/readyz` — readiness (DynamoDB reachable)
+- `/readyz` — readiness (writes enabled and DynamoDB table reachable)
+- `/metrics` — Prometheus metrics
 
-**Idempotency** is guaranteed by DynamoDB conditional writes
-(`attribute_not_exists(pk)`): two calls with the same key return the same
-transfer, never creating two payments.
+A valid request for a `transaction_id` can settle the transfer once in a
+DynamoDB region. Reusing the same ID in that region returns `409 Conflict`;
+the API does not return the original transfer. Cross-region duplicate
+protection depends on the infrastructure's write-routing and failover strategy.
+DynamoDB's conditional write inside a transaction prevents the same regional
+transfer from being settled twice.
 
 ---
 
@@ -62,23 +65,34 @@ adapter per type.
 ## Quickstart
 
 ### Prerequisites
-- Go 1.26.11+
+- Go 1.26.11 or newer
 - Docker (optional)
+- AWS credentials available through the AWS SDK credential chain
+- An existing DynamoDB table with string partition and sort keys named `PK` and `SK`
+- Network access to the configured AWS DynamoDB endpoint
 
 ### Run locally
 
 ```bash
-git clone https://github.com/evandro-infra/payment-ledger-api.git
+git clone https://github.com/evandro-zigzig/payment-ledger-api.git
 cd payment-ledger-api
 go mod download
 go test -race ./...
+export AWS_REGION=us-east-1
+export DYNAMODB_TABLE=payment-ledger
+export WRITES_ENABLED=true
 go run ./cmd/api
 ```
 
 App starts at `http://localhost:8080`.
 
-`/readyz` returns `503` without a DynamoDB table. `/livez` returns `200`.
-This is expected — readiness reflects dependency state.
+`DYNAMODB_TABLE` and `WRITES_ENABLED` are required; the process exits if either
+is missing or `WRITES_ENABLED` is not exactly `true` or `false`. `AWS_REGION` is
+optional and defaults to `us-east-1`.
+
+`/readyz` returns `503` if writes are disabled or DynamoDB `DescribeTable` fails.
+It does not verify transactional write permissions. `/livez` returns `200`
+independently of DynamoDB, so dependency failures do not restart a live process.
 
 ### Test the API
 
@@ -86,25 +100,26 @@ This is expected — readiness reflects dependency state.
 # Liveness
 curl http://localhost:8080/livez
 
-# Create a transfer (idempotent)
+# Create a USD transfer
 curl -X POST http://localhost:8080/v1/transfers \
   -H "Content-Type: application/json" \
-  -d '{"idempotency_key":"test-1","amount_cents":1000,"currency":"EUR"}'
+  -d '{"transaction_id":"test-1","source_account":"account-a","target_account":"account-b","amount_minor":1000,"currency":"USD"}'
 
-# Same key → same transfer (idempotency)
+# Reusing a transaction ID returns 409 Conflict
 curl -X POST http://localhost:8080/v1/transfers \
   -H "Content-Type: application/json" \
-  -d '{"idempotency_key":"test-1","amount_cents":1000,"currency":"EUR"}'
-
-# Lookup by key
-curl http://localhost:8080/v1/transfers/test-1
+  -d '{"transaction_id":"test-1","source_account":"account-a","target_account":"account-b","amount_minor":1000,"currency":"USD"}'
 ```
 
 ### Build the container
 
 ```bash
 docker build -t payment-ledger-api:local .
-docker run --rm -p 8080:8080 payment-ledger-api:local
+docker run --rm -p 8080:8080 \
+  -e AWS_REGION=us-east-1 \
+  -e DYNAMODB_TABLE=payment-ledger \
+  -e WRITES_ENABLED=true \
+  payment-ledger-api:local
 ```
 
 ### Build & security
@@ -140,9 +155,10 @@ the next does not run.
 | Dependencies (fs) | Trivy | `CRITICAL`, `HIGH` |
 | Container image | Trivy | `CRITICAL`, `HIGH` |
 
-**Zero static credentials:** GitHub Actions assumes an IAM role via OIDC
-(scoped to `repo:evandro-infra/payment-ledger-api:ref:refs/heads/main`).
-Inside EKS, pods use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` exists.
+**Zero static credentials:** GitHub Actions assumes an IAM role via OIDC. The
+role trust policy in the infrastructure repository must scope the subject to
+`repo:evandro-zigzig/payment-ledger-api:ref:refs/heads/main`. Inside EKS, pods
+use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` should be configured.
 
 ### Governance
 
@@ -164,8 +180,8 @@ Inside EKS, pods use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` exists.
 ## Limitations and next steps
 
 - **Authentication & authorization:** Not implemented. Do not expose this service to the internet or use it with real accounts.
-- **Currency & ledger scope:** No currency exchange, account creation, or transaction history. Any 3-letter ISO 4217 currency code is accepted, but no conversion is performed.
-- **Health check semantics:** `/readyz` checks DynamoDB table access and regional write authorization; it does not prove all business operations will succeed. Use `/livez` for liveness probes to avoid restarting containers during a temporary DynamoDB outage.
+- **Currency & ledger scope:** Only USD transfers are accepted. There is no currency exchange or transaction lookup API; account provisioning is outside the application.
+- **Health check semantics:** `/readyz` checks that writes are enabled and DynamoDB `DescribeTable` succeeds. It does not validate IAM authorization for writes or prove that every transfer will succeed. Use `/livez` for liveness probes to avoid restarting containers during a temporary DynamoDB outage.
 - **Multi-region & Game Days:** Idempotency is regional during replication windows. Active-passive failover, reconciliation, RTO/RPO targets, and rolling updates still need Game Day validation.
 - **Repository boundary:** Application and infrastructure live in separate repositories. This repo contains code, contracts, tests, and CI; Terraform, EKS, IAM, Global Tables, DNS, and GitOps live in the [infrastructure repo](https://github.com/evandro-infra/payment-ledger-infra).
 - **CI scope:** Current CI validates code and container images and pushes to ECR. It does not yet run integration tests against DynamoDB, measure load, or prove failover and rolling updates.

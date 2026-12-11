@@ -107,6 +107,11 @@ func classifyTransactionError(err error) error {
 		return fmt.Errorf("transact DynamoDB items: %w", err)
 	}
 
+	if len(canceled.CancellationReasons) > 2 &&
+		aws.ToString(canceled.CancellationReasons[2].Code) == "ConditionalCheckFailed" {
+		return fmt.Errorf("%w: %w", ErrDuplicateTransfer, err)
+	}
+
 	for index, reason := range canceled.CancellationReasons {
 		if aws.ToString(reason.Code) != "ConditionalCheckFailed" {
 			continue
@@ -117,8 +122,6 @@ func classifyTransactionError(err error) error {
 			return fmt.Errorf("%w: %w", ErrInsufficientBalance, err)
 		case 1:
 			return fmt.Errorf("%w: %w", ErrAccountConditionFailed, err)
-		case 2:
-			return fmt.Errorf("%w: %w", ErrDuplicateTransfer, err)
 		}
 	}
 

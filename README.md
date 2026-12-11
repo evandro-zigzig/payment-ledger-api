@@ -103,6 +103,10 @@ make run DYNAMODB_TABLE=payment-ledger WRITES_ENABLED=true
 
 ### Test the API
 
+Before running the transfer example, provision `account-a` and `account-b` in
+DynamoDB. The source account must have at least 1,000 minor units (USD 10.00)
+available.
+
 ```bash
 # Liveness
 curl http://localhost:8080/livez

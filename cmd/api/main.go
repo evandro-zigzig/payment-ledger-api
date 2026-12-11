@@ -14,8 +14,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 
-	"github.com/Evandro-zigzig/payment-ledger-api/internal/httpapi"
-	"github.com/Evandro-zigzig/payment-ledger-api/internal/ledger"
+	"github.com/evandro-zigzig/payment-ledger-api/internal/httpapi"
+	"github.com/evandro-zigzig/payment-ledger-api/internal/ledger"
 )
 
 func main() {

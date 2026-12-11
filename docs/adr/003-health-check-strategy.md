@@ -61,7 +61,9 @@ targets `/readyz`. The Route 53 health check targets `/readyz`.
   availability are not tested by this probe.
 - **`/livez` too permissive.** If the process is alive but the event loop is
   blocked (deadlock), `/livez` returns `200` and Kubernetes does not restart.
-  **Accepted trade-off** — deadlocks are rare, and `/readyz` catches most cases.
+  **Accepted trade-off** — neither probe detects a blocked event loop;
+  `/readyz` checks DynamoDB reachability and the `writesEnabled` configuration
+  only.
 
 ## Alternatives considered
 

@@ -13,7 +13,7 @@ servers:
 paths:
   /v1/transfers:
     post:
-      summary: Criar uma transferência idempotente
+      summary: Criar uma transferência com proteção contra duplicatas
       operationId: createTransfer
       requestBody:
         required: true
@@ -131,7 +131,10 @@ components:
         transaction_id:
           type: string
           minLength: 1
-          description: Chave de idempotência estável fornecida pelo cliente.
+          description: >-
+            Identificador estável fornecido pelo cliente para detecção de
+            duplicatas. Reutilizar um identificador já processado retorna HTTP
+            409; a resposta original não é repetida.
         source_account:
           type: string
           minLength: 1

@@ -17,9 +17,11 @@ infra repo) also needs an endpoint that reflects real regional health.
   `503` if not. Implemented by `Handler.healthCheck`.
 
 The `Service` also has a `writesEnabled` flag (passed to `NewService`). If
-`writesEnabled=false` (e.g., a read-only replica), `Service.Check` signals the
-region is not ready to accept writes — which is exactly what the Route 53
-health check needs to trigger a failover.
+`writesEnabled=false` (for example, an intentionally standby instance),
+`Service.Check` signals that the region is not configured to accept writes —
+which is exactly what the Route 53 health check needs to trigger a failover.
+This flag does not independently validate IAM authorization or DynamoDB write
+permissions.
 
 The Kubernetes **liveness probe** targets `/livez`. The **readiness probe**
 targets `/readyz`. The Route 53 health check targets `/readyz`.
@@ -31,8 +33,9 @@ targets `/readyz`. The Route 53 health check targets `/readyz`.
 - **DynamoDB failure does not restart pods.** `/livez` stays `200`; `/readyz`
   returns `503`; Kubernetes marks the pod "not ready" but does not kill it.
 - **Route 53 failover is precise.** The health check sees `503` when DynamoDB
-  is unreachable or the region is not authorized to write, and Route 53 shifts
-  traffic to the other region.
+  is unreachable or `WRITES_ENABLED=false`, and Route 53 can shift traffic
+  according to the infrastructure failover configuration. The endpoint does
+  not verify DynamoDB write authorization.
 - **Easier debugging.** If `/livez` fails, the process is the problem. If
   `/readyz` fails, the dependency (or the `writesEnabled` flag) is the problem.
 
@@ -52,6 +55,10 @@ targets `/readyz`. The Route 53 health check targets `/readyz`.
 
 - **`/readyz` too slow.** `DescribeTable` can be slow. A timeout ensures the
   health check does not block indefinitely.
+- **Readiness does not guarantee writes will succeed.** It checks that the
+  DynamoDB `DescribeTable` call succeeds and that writes are enabled in the
+  application configuration. IAM permissions and transactional write
+  availability are not tested by this probe.
 - **`/livez` too permissive.** If the process is alive but the event loop is
   blocked (deadlock), `/livez` returns `200` and Kubernetes does not restart.
   **Accepted trade-off** — deadlocks are rare, and `/readyz` catches most cases.

@@ -1,11 +1,12 @@
 # 001 — DynamoDB over Aurora for the idempotency store
 
+**Status:** Accepted
 
 ## Context
 
 The `payment-ledger-api` must persist transfers and guarantee **idempotency**:
-two calls with the same `Idempotency-Key` must never create two transfers. The
-access pattern is **by key** (the idempotency key), with single-digit millisecond
+two calls with the same `transaction_id` must never create two transfers. The
+access pattern is **by key** (the transaction ID), with single-digit millisecond
 latency and multi-region replication.
 
 Two options were considered: **DynamoDB** (key-value, managed) and **Aurora
@@ -13,9 +14,10 @@ PostgreSQL** (relational, ACID).
 
 ## Decision
 
-We use **DynamoDB** as the idempotency store and transfer registry. The
-partition key (`pk`) is the `Idempotency-Key`. Writes are **conditional**
-(`attribute_not_exists(pk)`) — atomic, with no race conditions.
+We use **DynamoDB** as the idempotency store and transfer registry. A transfer
+item has `PK = TRANSFER#<transaction_id>`. The item is written in a DynamoDB
+transaction with a conditional put (`attribute_not_exists(PK)`) — atomic, with
+no race conditions.
 
 The adapter (`DynamoDBStore` in `internal/ledger/dynamodb.go`) implements the
 `TransferStore` interface defined in `internal/ledger/model.go`. The service
@@ -28,10 +30,13 @@ touching `service.go`.
 
 ### Positive
 
-- **Predictable latency** (single-digit ms) per key.
+- **Low-latency key access.** Validate end-to-end latency against the service
+  objectives under expected load.
 - **Atomic conditional write** — idempotency is enforced by DynamoDB, not by
   application-level locking.
-- **Global Tables** — managed replication to `us-west-2`, no replica management.
+- **Global Tables** — managed replication between infrastructure-configured
+  regions, without application-managed replicas. Replication and failover
+  behavior must be validated in the infrastructure environment.
 - **No server to operate** — no patching, backups, or manual failover.
 - **Testable service.** The `Service` can be tested against an in-memory
   `TransferStore` (already done in `service_test.go`) without AWS.

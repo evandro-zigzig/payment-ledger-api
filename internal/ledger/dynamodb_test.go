@@ -108,6 +108,15 @@ func TestDynamoDBStoreClassifiesTransactionConditions(t *testing.T) {
 			},
 			wantErr: ErrDuplicateTransfer,
 		},
+		{
+			name: "duplicate takes precedence over source balance failure",
+			reasons: []types.CancellationReason{
+				{Code: aws.String("ConditionalCheckFailed")},
+				{Code: aws.String("None")},
+				{Code: aws.String("ConditionalCheckFailed")},
+			},
+			wantErr: ErrDuplicateTransfer,
+		},
 	}
 
 	for _, tt := range tests {

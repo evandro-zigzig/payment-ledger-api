@@ -157,6 +157,7 @@ Inside EKS, pods use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` exists.
 - [ADR-001: Why DynamoDB over Aurora](docs/adr/001-why-dynamodb-over-aurora.md)
 - [ADR-002: Idempotency strategy](docs/adr/002-idempotency-strategy.md)
 - [ADR-003: Separate /livez and /readyz](docs/adr/003-health-check-strategy.md)
+- [Operations runbook](docs/operations-runbook.md)
 
 ---
 

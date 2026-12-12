@@ -65,7 +65,7 @@ adapter per type.
 ## Quickstart
 
 ### Prerequisites
-- Go 1.26.11 or newer
+- Go 1.26.12 or newer
 - Docker (optional)
 - AWS credentials available through the AWS SDK credential chain
 - An existing DynamoDB table with string partition and sort keys named `PK` and `SK`

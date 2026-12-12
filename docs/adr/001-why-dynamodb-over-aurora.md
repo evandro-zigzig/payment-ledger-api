@@ -4,10 +4,12 @@
 
 ## Context
 
-The `payment-ledger-api` must persist transfers and guarantee **idempotency**:
-two calls with the same `transaction_id` must never create two transfers. The
-access pattern is **by key** (the transaction ID), with single-digit millisecond
-latency and multi-region replication.
+The `payment-ledger-api` must persist transfers and prevent duplicate transfer
+side effects for the same `transaction_id` **within a single DynamoDB region**.
+Global Tables replicate asynchronously and do not provide cross-region
+transactions; cross-region duplicate protection depends on infrastructure
+write-routing and failover. The access pattern is **by key** (the transaction
+ID), with single-digit millisecond latency and multi-region replication.
 
 Two options were considered: **DynamoDB** (key-value, managed) and **Aurora
 PostgreSQL** (relational, ACID).

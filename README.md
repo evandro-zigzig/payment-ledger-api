@@ -137,7 +137,7 @@ docker run --rm -p 8080:8080 \
 ```
 
 Use temporary AWS credentials from the environment for local container runs;
-do not place credentials in `.env.example` or commit them.
+never commit AWS credentials.
 
 ### Build & security
 

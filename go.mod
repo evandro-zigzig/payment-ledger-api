@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.48.2
-	github.com/aws/aws-sdk-go-v2/config v1.33.23  // AWS IAM
+	github.com/aws/aws-sdk-go-v2/config v1.33.23 // AWS IAM
 	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.3
 	github.com/prometheus/client_golang v1.25.0
 )

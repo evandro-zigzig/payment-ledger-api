@@ -44,14 +44,14 @@ jobs:
           sarif_file: 'docker-image.sarif'     
 
       - name: Configure AWS Credentials           #configures AWS credentials for use in subsequent steps
-        uses: aws-actions/configure-aws-credentials@v6.3.2
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           audience: sts.amazonaws.com
           aws-region: us-east-1
           role-to-assume: arn:aws:iam::958943228807:role/ci-payment-api-oidc-role  
       
       - name: Login to Amazon ECR 
-        uses: aws-actions/amazon-ecr-login@v2.2.0
+        uses: aws-actions/amazon-ecr-login@v2.2.1
 
       - name: Build and push
         uses: docker/build-push-action@v7

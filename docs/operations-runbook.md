@@ -49,7 +49,7 @@ assume transfer records expire.
 | Endpoint | Expected behavior | Intended use |
 | :--- | :--- | :--- |
 | `GET /livez` | `200` while the HTTP process responds; does not check dependencies | Kubernetes liveness |
-| `GET /readyz` | `200` when writes are enabled and `DescribeTable` succeeds; otherwise `503` | Kubernetes readiness and regional routing, if configured |
+| `GET /readyz` | `200 HEALTHY` when writes are enabled and `DescribeTable` succeeds; `503 DEGRADED` when DynamoDB is unreachable; `503 STANDBY` when `WRITES_ENABLED=false` (expected in DR; no action required) | Kubernetes readiness and regional routing, if configured |
 | `GET /healthz` | Same behavior as `/readyz`; legacy compatibility endpoint | Deprecated; use `/readyz` |
 
 The readiness endpoint uses a 2-second context timeout for its DynamoDB check.
@@ -93,8 +93,9 @@ proof that a deployment, failover, or rollback has been validated.
 | Symptom | Checks |
 | :--- | :--- |
 | Process exits during startup | Confirm `DYNAMODB_TABLE` is set and `WRITES_ENABLED` is exactly `true` or `false`; inspect startup logs. |
-| `/livez` succeeds but `/readyz` returns `503` | Check `WRITES_ENABLED`, `AWS_REGION`, table name, network access, and workload identity. Inspect application logs for `DescribeTable` errors. |
-| Transfer requests return `503` | Check `WRITES_ENABLED`, DynamoDB reachability, and transactional write permissions; inspect application logs. |
+| `/livez` succeeds but `/readyz` returns `503 STANDBY` | Expected in DR (`WRITES_ENABLED=false`). No action unless the region is supposed to be active. |
+| `/livez` succeeds but `/readyz` returns `503 DEGRADED` | Check `AWS_REGION`, table name, network access, and workload identity. Inspect application logs for `DescribeTable` errors. |
+| Transfer requests return `503` | If body says "escritas desativadas nesta regiao": `WRITES_ENABLED=false` (expected in DR). If body says "falha temporaria na base de dados": check DynamoDB reachability and transactional write permissions; inspect logs. |
 | Transfer requests return `409` | The `transaction_id` already exists. The API does not return the original transfer. |
 | Transfer requests return `422` | Check that the source account exists and has sufficient USD balance, and that the destination account exists with USD currency. |
 

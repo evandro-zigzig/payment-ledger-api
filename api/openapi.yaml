@@ -134,8 +134,7 @@ components:
           description: >-
             Identificador estável fornecido pelo cliente para detecção de
             duplicatas. Reutilizar um identificador já processado retorna HTTP
-            409; a resposta original não é repetida. Máximo de 2039 bytes UTF-8,
-            devido ao limite da chave de partição DynamoDB.
+            409; a resposta original não é repetida.
         source_account:
           type: string
           minLength: 1

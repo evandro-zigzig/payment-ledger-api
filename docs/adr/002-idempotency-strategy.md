@@ -20,8 +20,19 @@ If that transfer item already exists, DynamoDB cancels the transaction. The
 store classifies the transfer-record condition failure as
 `ErrDuplicateTransfer`; the HTTP handler returns `409 Conflict` with
 `DUPLICATE_IGNORED`. The API does not retrieve or return the original transfer.
-The transaction prevents a duplicate side effect within that region, but
+The transaction prevents a duplicate side effect within that region, but 
 retries do not receive the same success response.
+
+When multiple transaction conditions fail simultaneously (for example, a
+duplicate `transaction_id` and an insufficient source balance), the store
+checks the transfer-record condition first. The client receives `409 Conflict`
+with `DUPLICATE_IGNORED` — not `422` — because a transfer that has already
+been processed is a terminal state; the current balance is irrelevant to an
+operation that will not be re-executed. This precedence is verified by
+`TestDynamoDBStoreClassifiesTransactionConditions`.
+
+Source: `internal/ledger/dynamodb.go:104-125`.
+
 
 ## Consequences
 

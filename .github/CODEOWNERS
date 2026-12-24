@@ -1,15 +1,19 @@
-* @evandro-infra
- 
-/.github @evandro-infra
+* @evandro-zigzig
 
-/Dockerfile @evandro-infra
+/.github/workflows/* @evandro-infra
 
 /cmd/api/main.go @evandro-infra
 
-/internal/httpapi @evandro-infra
+/internal/httpapi/*.go @evandro-infra
 
-/internal/ledger @evandro-infra
+/internal/ledger/*.go @evandro-infra
 
-/internal/* @evandro-infra
+/Dockerfile @evandro-infra
+/go.mod @evandro-infra
+/go.sum @evandro-infra
+/.dockerignore @evandro-infra
+/.gitignore @evandro-infra
+/docs @evandro-infra
+/Makefile @evandro-infra
 
-.github/CODEOWNERS @evandro-infra
+/.github/* @evandro-infra

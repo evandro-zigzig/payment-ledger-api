@@ -65,7 +65,7 @@ adapter per type.
 ## Quickstart
 
 ### Prerequisites
-- Go 1.26.11 or newer
+- Go 1.26.12 or newer
 - Docker (optional)
 - AWS credentials available through the AWS SDK credential chain
 - An existing DynamoDB table with string partition and sort keys named `PK` and `SK`
@@ -137,7 +137,7 @@ docker run --rm -p 8080:8080 \
 ```
 
 Use temporary AWS credentials from the environment for local container runs;
-do not place credentials in `.env.example` or commit them.
+never commit AWS credentials.
 
 ### Build & security
 

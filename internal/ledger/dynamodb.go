@@ -130,14 +130,14 @@ func classifyTransactionError(err error) error {
 
 func accountKey(accountID string) map[string]types.AttributeValue {
 	return map[string]types.AttributeValue{
-		"PK": &types.AttributeValueMemberS{Value: "ACCOUNT#" + accountID},
+		"PK": &types.AttributeValueMemberS{Value: accountKeyPrefix + accountID},
 		"SK": &types.AttributeValueMemberS{Value: "BALANCE"},
 	}
 }
 
 func transferItem(transfer Transfer) map[string]types.AttributeValue {
 	return map[string]types.AttributeValue{
-		"PK":              &types.AttributeValueMemberS{Value: "TRANSFER#" + transfer.TransactionID},
+		"PK":              &types.AttributeValueMemberS{Value: transferKeyPrefix + transfer.TransactionID},
 		"SK":              &types.AttributeValueMemberS{Value: "META"},
 		"TransactionID":   &types.AttributeValueMemberS{Value: transfer.TransactionID},
 		"SourceAccount":   &types.AttributeValueMemberS{Value: transfer.SourceAccount},

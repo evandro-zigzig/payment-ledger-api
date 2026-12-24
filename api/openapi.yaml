@@ -138,9 +138,11 @@ components:
         source_account:
           type: string
           minLength: 1
+          description: ID da conta; máximo de 2040 bytes UTF-8.
         target_account:
           type: string
           minLength: 1
+          description: ID da conta; máximo de 2040 bytes UTF-8.
         amount_minor:
           type: integer
           format: int64

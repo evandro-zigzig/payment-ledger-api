@@ -3,6 +3,7 @@ package ledger
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 )
@@ -62,6 +63,34 @@ func TestServiceRejectsInvalidTransferWithoutCallingStore(t *testing.T) {
 		transfer Transfer
 	}{
 		{
+			name: "transaction ID exceeds DynamoDB partition key limit",
+			transfer: Transfer{
+				TransactionID: strings.Repeat("x", 2040), SourceAccount: "a", TargetAccount: "b",
+				AmountMinor: 100, Currency: "USD",
+			},
+		},
+		{
+			name: "source account exceeds DynamoDB partition key limit",
+			transfer: Transfer{
+				TransactionID: "tx-1", SourceAccount: strings.Repeat("x", 2041), TargetAccount: "b",
+				AmountMinor: 100, Currency: "USD",
+			},
+		},
+		{
+			name: "target account exceeds DynamoDB partition key limit",
+			transfer: Transfer{
+				TransactionID: "tx-1", SourceAccount: "a", TargetAccount: strings.Repeat("x", 2041),
+				AmountMinor: 100, Currency: "USD",
+			},
+		},
+		{
+			name: "multibyte transaction ID exceeds byte limit",
+			transfer: Transfer{
+				TransactionID: strings.Repeat("é", 1020), SourceAccount: "a", TargetAccount: "b",
+				AmountMinor: 100, Currency: "USD",
+			},
+		},
+		{
 			name: "non-positive amount",
 			transfer: Transfer{
 				TransactionID: "tx-1", SourceAccount: "a", TargetAccount: "b",
@@ -97,6 +126,25 @@ func TestServiceRejectsInvalidTransferWithoutCallingStore(t *testing.T) {
 				t.Fatalf("store calls = %d, want 0", store.calls)
 			}
 		})
+	}
+}
+
+func TestServiceAcceptsIdentifiersAtDynamoDBPartitionKeyLimits(t *testing.T) {
+	store := &fakeTransferStore{}
+	service := NewService(store, "us-east-1", true)
+
+	_, err := service.CreateTransfer(context.Background(), Transfer{
+		TransactionID: strings.Repeat("t", 2039),
+		SourceAccount: strings.Repeat("s", 2040),
+		TargetAccount: strings.Repeat("d", 2040),
+		AmountMinor:   100,
+		Currency:      "USD",
+	})
+	if err != nil {
+		t.Fatalf("CreateTransfer() error = %v, want nil at key limits", err)
+	}
+	if store.calls != 1 {
+		t.Fatalf("store calls = %d, want 1", store.calls)
 	}
 }
 

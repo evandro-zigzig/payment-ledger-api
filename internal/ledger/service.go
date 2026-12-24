@@ -31,6 +31,9 @@ func (s *Service) CreateTransfer(ctx context.Context, transfer Transfer) (Transf
 	if transfer.TransactionID == "" ||
 		transfer.SourceAccount == "" ||
 		transfer.TargetAccount == "" ||
+		len(transfer.TransactionID) > maxTransactionIDBytes ||
+		len(transfer.SourceAccount) > maxAccountIDBytes ||
+		len(transfer.TargetAccount) > maxAccountIDBytes ||
 		transfer.SourceAccount == transfer.TargetAccount ||
 		transfer.AmountMinor <= 0 ||
 		transfer.Currency != "USD" {

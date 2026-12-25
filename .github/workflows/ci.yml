@@ -26,6 +26,7 @@ jobs:
   security:
     needs: [quality]
     permissions:
+      pull-requests: read
       contents: read 
       security-events: write
     uses: ./.github/workflows/_security.yml

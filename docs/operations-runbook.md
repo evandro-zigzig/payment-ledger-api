@@ -104,4 +104,3 @@ require validation in the infrastructure environment. The application alone
 does not guarantee zero data loss or exactly-once behavior across regions.
 
 
-#test

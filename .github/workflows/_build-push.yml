@@ -10,6 +10,7 @@ on:
         description: "Choose whether to push the built image to ECR"
 
 permissions:
+  pull-requests: read
   contents: read
   security-events: write
   id-token: write            # ← OIDC for AWS ECR login

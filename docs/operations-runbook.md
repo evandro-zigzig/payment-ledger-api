@@ -102,3 +102,5 @@ proof that a deployment, failover, or rollback has been validated.
 Multi-region idempotency, reconciliation, failover, and recovery objectives
 require validation in the infrastructure environment. The application alone
 does not guarantee zero data loss or exactly-once behavior across regions.
+
+

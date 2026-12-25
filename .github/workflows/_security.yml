@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   security:
+    timeout-minutes: 7
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

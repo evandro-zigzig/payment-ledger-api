@@ -1,4 +1,4 @@
-* @evandro-zigzig
+* @evandro-infra
 
 /.github/workflows/* @evandro-infra
 
@@ -13,7 +13,7 @@
 /go.sum @evandro-infra
 /.dockerignore @evandro-infra
 /.gitignore @evandro-infra
-/docs @evandro-infra
+/docs/ @evandro-infra
 /Makefile @evandro-infra
 
 /.github/* @evandro-infra

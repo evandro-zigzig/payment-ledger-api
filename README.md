@@ -8,6 +8,10 @@ of a multi-region payment ledger system — see the
 [infrastructure repo](https://github.com/evandro-infra/payment-ledger-infra) for
 the AWS deployment.
 
+- Scans code, dependencies and image for CVEs and secrets; failures block the release.
+- GitHub Actions accesses AWS via OIDC, no static credentials.
+- Multi-stage, distroless, non-root container image.
+
 ## What this service does
 
 - `POST /v1/transfers` — create a USD transfer, deduplicated by `transaction_id`

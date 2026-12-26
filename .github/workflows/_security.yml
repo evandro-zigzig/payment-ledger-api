@@ -42,6 +42,7 @@ jobs:
           scan-type: 'fs'
           scan-ref: '.'
           severity: 'CRITICAL,HIGH'
+          limit-severities-for-sarif: true
           format: 'sarif'
           exit-code: '1'
           output: 'trivy-results.sarif'

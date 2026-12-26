@@ -23,6 +23,7 @@ jobs:
       pull-requests: write
       contents: read 
     uses: ./.github/workflows/_quality.yml
+    secrets: inherit
 
   security:
     needs: [quality]
@@ -30,6 +31,7 @@ jobs:
       contents: read 
       security-events: write
     uses: ./.github/workflows/_security.yml
+   
 
   build-and-push:
     needs: [security]

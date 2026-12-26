@@ -1,5 +1,7 @@
 # Payment Ledger API
 
+[![CI](https://github.com/evandro-zigzig/payment-ledger-api/actions/workflows/ci.yml/badge.svg)](https://github.com/evandro-zigzig/payment-ledger-api/actions/workflows/ci.yml)
+
 **Status:** CI complete · Infrastructure & CD in a [separate repo](https://github.com/evandro-infra/payment-ledger-infra)
 
 A Go microservice for USD account transfers, built with layered architecture

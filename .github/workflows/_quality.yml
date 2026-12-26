@@ -33,6 +33,16 @@ jobs:
         with: 
           version: v2.16.0  
 
+      - name: Debug SONAR_TOKEN
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "SONAR_TOKEN is EMPTY"
+          else
+            echo "SONAR_TOKEN is set (length: ${#SONAR_TOKEN})"
+          fi
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
       - name: SonarCloud
         uses: SonarSource/sonarqube-scan-action@v9.0.0
         env:

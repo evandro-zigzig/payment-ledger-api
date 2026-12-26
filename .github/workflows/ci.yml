@@ -20,6 +20,7 @@ concurrency:
 jobs:
   quality:
     permissions: 
+      pull-requests: write
       contents: read 
     uses: ./.github/workflows/_quality.yml
 

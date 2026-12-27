@@ -3,6 +3,7 @@ on:
   workflow_call:
 
 permissions:
+  pull-requests: read
   contents: read
   security-events: write # necessary to upload Trivy scan to Sec tab 
 

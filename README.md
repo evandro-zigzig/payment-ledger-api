@@ -167,7 +167,7 @@ the next does not run.
 | `_quality.yml` | `go test -race`, `go vet`, `golangci-lint` |
 | `_security.yml` | `gosec`, `govulncheck`, Trivy (fs) → SARIF |
 | `_build-push.yml` | build → Trivy image scan (gate) → push to ECR via OIDC |
-| `ci.yml` | orchestrates the funnel (only `main`/tags reach ECR) |
+| `ci.yml` | orchestrates the funnel (only `main` reach ECR) |
 
 ### Security gates
 

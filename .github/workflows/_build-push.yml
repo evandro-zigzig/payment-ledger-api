@@ -50,6 +50,7 @@ jobs:
           format: 'sarif'
           exit-code: '1'
           severity: 'CRITICAL,HIGH'
+          limit-severities-for-sarif: true
           output: 'docker-image.sarif'  
 
       - name: Scan results to GitHub Security tab   #Sarif action

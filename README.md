@@ -153,7 +153,7 @@ never commit AWS credentials.
 | **Runtime user** | `65532:65532` (`nonroot`) |
 | **Base image** | `gcr.io/distroless/static-debian13:nonroot` |
 | **Registry** | AWS ECR (pushed via OIDC) |
-| **Security gates** | `gosec`, `govulncheck`, Trivy (`fs` + `image`) |
+| **Security gates** | `Gitleaks`, `gosec`, `govulncheck`, Trivy (`fs` + `image`) |
 
 ---
 
@@ -164,8 +164,8 @@ the next does not run.
 
 | Workflow | What it does |
 | :--- | :--- |
-| `_quality.yml` | `go test -race`, `go vet`, `golangci-lint` |
-| `_security.yml` | `gosec`, `govulncheck`, Trivy (fs) → SARIF |
+| `_quality.yml` | `go test -race`, `go vet`, `golangci-lint`, `Sonarcloud` |
+| `_security.yml` | `Gitleaks`, `gosec`, `govulncheck`, Trivy (fs) → SARIF |
 | `_build-push.yml` | build → Trivy image scan (gate) → push to ECR via OIDC |
 | `ci.yml` | orchestrates the funnel (only `main` reach ECR) |
 
@@ -173,6 +173,8 @@ the next does not run.
 
 | Gate | Tool | Blocks on |
 | :--- | :--- | :--- |
+| Code quality | Sonarcloud | failed Quality Gate |
+| Secrets | Gitleaks | any detected secret |
 | SAST | `gosec` | `HIGH` |
 | Go vulnerabilities | `govulncheck` | any known CVE |
 | Dependencies (fs) | Trivy | `CRITICAL`, `HIGH` |
@@ -182,6 +184,7 @@ the next does not run.
 role trust policy in the infrastructure repository must scope the subject to
 `repo:evandro-zigzig/payment-ledger-api:ref:refs/heads/main`. Inside EKS, pods
 use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` should be configured.
+
 
 ### Governance
 

@@ -185,6 +185,16 @@ role trust policy in the infrastructure repository must scope the subject to
 `repo:evandro-zigzig/payment-ledger-api:ref:refs/heads/main`. Inside EKS, pods
 use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` should be configured.
 
+### Required configuration
+
+Before the pipeline can publish the image, these must exist: 
+
+| Name | Where | Purpose |
+| :--- | :--- | :--- |
+| `ci-payment-api-oidc-role` | `IAM` |  let github actions push the images to ecr |
+| `payment-ledger-api` | `ECR` | store the docker images |
+| `identity provider`| `IAM` | make AWS trust temporary github's OIDC token |
+| `SONAR_TOKEN` | repository-secret | authenticate the pipeline to SonarCloud |
 
 ### Governance
 
@@ -200,6 +210,7 @@ use IRSA for DynamoDB. No `AWS_ACCESS_KEY_ID` should be configured.
 - [ADR-002: Idempotency strategy](docs/adr/002-idempotency-strategy.md)
 - [ADR-003: Separate /livez and /readyz](docs/adr/003-health-check-strategy.md)
 - [Operations runbook](docs/operations-runbook.md)
+- [OpenAPI specification](api/openapi.yaml)
 
 ---
 
